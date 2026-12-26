@@ -19,6 +19,7 @@ npm run check:archives
 npm run check:loading
 npm run check:buttons
 npm run check:launch
+npm run check:watch
 ```
 
 `check:loading`, `check:buttons`, and `check:launch` run regressions for download recovery, folder limits, button inputs, launch cleanup and overlay focus without a browser server. `check` typechecks the application. `build` typechecks and builds it with Vite. The browser checks require locally installed Google Chrome; Playwright uses its `chrome` channel.
@@ -28,6 +29,7 @@ npm run check:launch
 - `check:browser` uses port 4175. It plays the hill with the real keyboard in the browser engine: the 20 mph climb, the crest scene change, the 30 mph descent and the ending, reading the engine's world every frame.
 - `check:axe` uses ports 5431 to 5434. axe-core at 1440 and 390, light and dark, and no sideways scroll at 390.
 - `check:archives` uses a scratch production server on port 4180. It checks the ZIP download, single-file bundled loading with loose game requests blocked, ZIP/SFX imports, keyboard access, and accessibility at 1440/390 in light/dark settings.
+- `check:watch` uses port 4179. It starts Watch Teddy with the engine clock at 10×, holds Right on the keyboard from replay tick 12 to 121 and taps the on-screen Right button, then checks that the demo still reaches the finale and that the closing screens still take a key.
 - `check:music` uses port 4178. It checks muted intros, level songs, current-track resume, the saved setting, and audible barks while music is off.
 
 The checks use their own servers and leave the maintainer’s port 5173 server alone.

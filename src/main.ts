@@ -7,6 +7,7 @@ import { CHAPTERS } from './chapters';
 import { fillRoadAtlas, roadMessage } from './road-guide';
 import { createMusicControl } from './music-control';
 import { forgetCheckpoint, loadCheckpoint, rememberCheckpoint } from './checkpoint';
+import { holdDemoInput } from './demo-input';
 
 const canvas = document.querySelector<HTMLCanvasElement>('#engine-canvas')!;
 const overlay = document.querySelector<HTMLElement>('#game-overlay')!;
@@ -32,6 +33,10 @@ function sayRoad(text: string) {
 }
 sayRoad(roadMessage(CHAPTERS[0], 0));
 let machine: Machine | undefined;
+// The recording of the demo now running; live input waits while it plays the levels.
+let demoRecording: { readonly playing: boolean; readonly halted: boolean } | undefined;
+const replaying = () => !!demoRecording?.playing && !demoRecording.halted;
+holdDemoInput(window, replaying);
 let selected: File[] = [];
 let launch = 0;
 let retryScene = loadCheckpoint();
@@ -77,6 +82,7 @@ async function run(files: GameFiles, skipMenu: boolean, demo = false, resume?: n
   let lastScene = entrance;
   let outcome: 'won' | 'lost' | 'quit' | undefined;
   machine = current;
+  demoRecording = undefined;
   overlay.hidden = true;
   status.textContent = demo ? 'Teddy’s demo' : 'Playing';
   chapterControls(skipMenu ? chapterIndex : undefined);
@@ -98,6 +104,7 @@ async function run(files: GameFiles, skipMenu: boolean, demo = false, resume?: n
       playback,
       onSession: (session) => {
         musicLink.session(session);
+        if (demo && machine === current) demoRecording = session.rec;
         if (skipMenu && resume !== undefined) {
           const title = session.game.scenes[0];
           title.links[0] = {
@@ -205,7 +212,10 @@ async function run(files: GameFiles, skipMenu: boolean, demo = false, resume?: n
   } finally {
     musicLink.release();
     current.destroy();
-    if (machine === current) machine = undefined;
+    if (machine === current) {
+      machine = undefined;
+      demoRecording = undefined;
+    }
   }
 }
 
@@ -294,6 +304,6 @@ for (const [id, scan] of [
   ['bark', 57],
 ] as const) {
   const button = document.querySelector<HTMLButtonElement>(`#${id}`)!;
-  bindGameButton(button, scan, () => machine);
+  bindGameButton(button, scan, () => (replaying() ? undefined : machine));
 }
 window.addEventListener('pagehide', () => machine?.destroy());
