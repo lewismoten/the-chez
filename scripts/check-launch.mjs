@@ -5,6 +5,7 @@ import { transform } from 'esbuild';
 import { CHAPTERS } from '../src/chapters.ts';
 import { bindGameButton } from '../src/game-button.ts';
 import { createMusicControl } from '../src/music-control.ts';
+import { holdDemoInput } from '../src/demo-input.ts';
 class Element extends EventTarget {
   textContent = '';
   hidden = false;
@@ -41,7 +42,7 @@ class Machine {
 }
 const files = { mainGame: () => ({}), get: () => undefined };
 globalThis.__launchTest = {
-  Machine, CHAPTERS, bindGameButton, createMusicControl,
+  Machine, CHAPTERS, bindGameButton, createMusicControl, holdDemoInput,
   runGame: async () => {}, bundledFiles: async () => files, selectedFiles: async () => files,
   fillRoadAtlas() {}, roadMessage: () => 'Mission',
   forgetCheckpoint() {}, loadCheckpoint() {}, rememberCheckpoint() {},

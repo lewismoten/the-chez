@@ -22,7 +22,8 @@
     "check:archives": "tsx scripts/check-archives.mjs",
     "check:loading": "node --import tsx scripts/check-loading.mjs",
     "check:buttons": "node --import tsx scripts/check-buttons.mjs",
-    "check:launch": "node --import tsx scripts/check-launch.mjs"
+    "check:launch": "node --import tsx scripts/check-launch.mjs",
+    "check:watch": "node --import tsx scripts/check-watch.mjs"
   },
   "repository": {
     "type": "git",

@@ -1,4 +1,4 @@
-// Shared by the three page checks: a Vite dev server on a private port, Playwright's bundled Chromium,
+// Shared by the page checks: a Vite dev server on a private port, Playwright's bundled Chromium,
 // the page's errors collected, and optional source patches to watch the engine from outside.
 // Development tools: Microsoft Playwright (Apache-2.0); see NOTICE.md.
 import { chromium } from 'playwright-core';
