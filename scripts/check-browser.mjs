@@ -9,7 +9,7 @@ import { continueAt, withPage } from './page-check.mjs';
 const [, , , , , uphill, downhill, afterHill] = CHAPTERS;
 const hook = ['onFrame: (world) => {', 'onFrame: (world) => { (window.__trace ??= []).push([world.chr.x[0] * 20 + world.chr.x[1], world.chr.y[0] * 20 + world.chr.y[1], document.querySelector("#chapter-name").textContent]);'];
 
-await withPage({ port: 4175, width: 1280, height: 900, patches: [hook] }, async ({ page, errors, url }) => {
+await withPage({ port: 6110, width: 1280, height: 900, patches: [hook] }, async ({ page, errors, url }) => {
   await continueAt(page, url, uphill.scene);
   await page.locator('#start').click();
   await page.waitForFunction((name) => document.querySelector('#chapter-name').textContent === name, uphill.name);

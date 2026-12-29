@@ -5,7 +5,7 @@ import { createRequire } from 'node:module';
 import { withPage } from './page-check.mjs';
 
 const axePath = createRequire(import.meta.url).resolve('axe-core/axe.min.js');
-let port = 5431;
+let port = 6115;
 for (const width of [1440, 390])
   for (const scheme of ['light', 'dark'])
     await withPage({ port: port++, width, height: width === 390 ? 800 : 900, scheme }, async ({ page, errors, url }) => {

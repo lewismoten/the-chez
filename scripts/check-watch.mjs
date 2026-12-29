@@ -1,6 +1,6 @@
-// Watch Teddy with a viewer's hands on the controls: a live Right arrow and an on-screen Right tap while the
-// recording walks the yard must not strand it. One tick of Right once left Teddy at tile 29, 32 of the first
-// level after all 244 recorded inputs had played. The engine is only watched (its recording is read, its clock
+// Watch Teddy with a viewer's hands on the controls: Hop held across playback start, a live Right arrow and
+// an on-screen Right tap while the recording walks the yard must not strand it. One tick of Right once left
+// Teddy at tile 29, 32 of the first level after all 244 recorded inputs had played. Its recording is read, its clock
 // runs 10x so the whole tour fits in a minute or two); every input goes through the page.
 // Development tools: Microsoft Playwright (Apache-2.0); see NOTICE.md.
 import assert from 'node:assert/strict';
@@ -10,14 +10,31 @@ import { withPage } from './page-check.mjs';
 const machine = 'const current = new Machine(canvas, files);';
 const fast = [machine, `${machine}\n  const started = performance.now();\n  current.now = () => started + (performance.now() - started) * 10;`];
 const session = 'musicLink.session(session);';
-const watch = [session, `${session}\n        window.__rec = session.rec;`];
+// Release through the page at tick 2, even when several replay ticks run in one animation frame.
+const watch = [session, `${session}
+        window.__rec = session.rec;
+        const advance = session.rec.doPlayback.bind(session.rec);
+        session.rec.doPlayback = () => {
+          const keys = advance();
+          if (session.rec.tick === 2 && window.__hopReleaseTick === undefined) {
+            document.querySelector('#hop').dispatchEvent(new PointerEvent('pointerup', { pointerId: 1 }));
+            window.__hopReleaseTick = session.rec.tick;
+          }
+          return keys;
+        };`];
 const at = (page, tick) =>
   page.waitForFunction((n) => window.__rec?.playing && !window.__rec.halted && window.__rec.tick >= n, tick, { timeout: 60_000, polling: 'raf' });
 
-await withPage({ port: 4179, patches: [fast, watch] }, async ({ page, errors, url }) => {
+await withPage({ port: 6113, patches: [fast, watch] }, async ({ page, errors, url }) => {
   await page.goto(url);
   await page.locator('#watch-demo').click();
+  await page.waitForFunction(() => window.__rec && !window.__rec.playing);
+  await page.locator('#hop').dispatchEvent('pointerdown', { pointerId: 1 });
+  assert.equal(await page.locator('#hop').getAttribute('data-pressed'), 'true');
+  assert.equal(await page.evaluate(() => window.__rec.playing), false, 'Hop is held before playback starts');
   await at(page, 12);
+  assert.equal(await page.evaluate(() => window.__hopReleaseTick), 2, 'Hop was released at replay tick 2');
+  assert.equal(await page.locator('#hop').getAttribute('data-pressed'), 'false');
   await page.keyboard.down('ArrowRight');
   await at(page, 121);
   await page.keyboard.up('ArrowRight');
@@ -46,4 +63,4 @@ await withPage({ port: 4179, patches: [fast, watch] }, async ({ page, errors, ur
   assert.equal(await page.locator('#status').textContent(), 'Demo finished');
   assert.deepEqual(errors, []);
 });
-console.log('Watch Teddy with live Right arrow and on-screen Right tap in the yard: the demo still reaches the finale');
+console.log('Watch Teddy with Hop held across playback start and released at tick 2, live Right arrow and on-screen Right tap: the demo still reaches the finale');

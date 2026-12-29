@@ -20,7 +20,7 @@ for (const chapter of [street, tricycle, uphill, downhill]) {
 assert.ok(CHAPTERS.every((chapter, index) => chapter.scene === index + 2), 'a chapter sits at its scene number');
 assert.ok(CHAPTERS.every((chapter) => (chapter.mode === 'drive') === (chapter.speed > 0)), 'only the car has a speed');
 
-await withPage({ port: 4177 }, async ({ page, errors, url }) => {
+await withPage({ port: 6111 }, async ({ page, errors, url }) => {
   await continueAt(page, url, uphill.scene);
   await page.locator('#road-atlas summary').click();
   assert.equal(await page.locator('#road-atlas-list li').count(), CHAPTERS.filter((chapter) => !chapter.continues).length, 'the atlas lists levels, not scenes');

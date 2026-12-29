@@ -1,6 +1,6 @@
 // While Teddy's recording plays the levels, a live game key would move Teddy off the recorded route and
-// leave the rest of the recording walking into walls. Escape (leave the demo) and Tab (reach the page's
-// own buttons) still pass; everything else is held back from the engine until the recording is done.
+// leave the rest of the recording walking into walls. Escape still reaches the engine; the page's
+// separate Tab handler preserves native focus navigation. Other live keys wait until the recording is done.
 const SCROLL_KEYS = new Set(['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', ' ', 'PageUp', 'PageDown', 'Home', 'End']);
 const PAGE_CONTROL = 'button, input, select, textarea, summary, a[href]';
 

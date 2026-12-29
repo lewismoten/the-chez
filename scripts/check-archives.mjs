@@ -27,7 +27,7 @@ try {
     root,
     logLevel: "error",
     build: { outDir: scratch },
-    preview: { host: "127.0.0.1", port: 4180, strictPort: true },
+    preview: { host: "127.0.0.1", port: 6119, strictPort: true },
   });
   browser = await chromium.launch({ headless: true });
   for (const width of [1440, 390])
@@ -36,7 +36,7 @@ try {
         viewport: { width, height: 900 },
         colorScheme,
       });
-      await page.goto("http://127.0.0.1:4180/");
+      await page.goto("http://127.0.0.1:6119/");
       await page.addScriptTag({
         path: createRequire(import.meta.url).resolve("axe-core/axe.min.js"),
       });
@@ -72,7 +72,7 @@ try {
   page.on("pageerror", (e) => errors.push(e.message));
   page.on("request", (r) => requests.push(new URL(r.url()).pathname));
   await page.route("**/game/**", (r) => r.abort());
-  await page.goto("http://127.0.0.1:4180/");
+  await page.goto("http://127.0.0.1:6119/");
   const download = page.waitForEvent("download");
   await page.locator("#download-game").click();
   const got = await download;
