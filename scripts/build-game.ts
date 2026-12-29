@@ -126,10 +126,8 @@ text('story.txt', [
 ]);
 text('credits.txt', [
   TITLE,
-  '',
   'For Lewis Moten, Teddy,',
   'Gwinn, Doc Leo, THE CHEZ.',
-  '',
   'Engine, source art, car:',
   'Game-Maker Sandbox Edition',
   'by Lewis Moten (MIT)',
@@ -141,6 +139,8 @@ text('credits.txt', [
   'Claude Sonnet 5.5',
   'Music themes (OPL2):',
   'OpenAI Codex (GPT-6/6.1)',
+  'Watch input, Tab and checks:',
+  'Codex gpt-6.1-sol',
 ]);
 
 const game = newGame('STRIPE HYPOTHESIS');

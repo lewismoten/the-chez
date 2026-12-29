@@ -1,24 +1,39 @@
-// While Teddy's recording plays the levels, a live game key would move Teddy off the recorded route and
-// leave the rest of the recording walking into walls. Escape still reaches the engine; the page's
-// separate Tab handler preserves native focus navigation. Other live keys wait until the recording is done.
+// Register before the engine attaches its window listeners. Bubbling lets the game buttons
+// update their own pressed state first, including a title key released during playback.
 const SCROLL_KEYS = new Set(['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', ' ', 'PageUp', 'PageDown', 'Home', 'End']);
 const PAGE_CONTROL = 'button, input, select, textarea, summary, a[href]';
 
-/** Holds live keys back from the engine while `replaying()`; returns a function that removes the hold. */
-export function holdDemoInput(target: EventTarget, replaying: () => boolean) {
-  const hold = (event: Event) => {
-    const key = event as KeyboardEvent;
-    if (!replaying() || key.key === 'Escape' || key.key === 'Tab' || key.metaKey) return;
-    // Capture on window runs before the engine's own window listener, so it never sees this key.
-    event.stopImmediatePropagation();
-    // A focused page button keeps Enter and Space; elsewhere arrows and Space must not scroll the page.
+export function routeGameKeys(target: Window, attached: () => boolean, replaying: () => boolean) {
+  const owners = new Map<string, Element | null>();
+  const route = (event: KeyboardEvent) => {
     const control = (event.target as Element | null)?.closest?.(PAGE_CONTROL);
-    if (!control && SCROLL_KEYS.has(key.key)) event.preventDefault();
+    if (event.key === 'Enter' || event.key === ' ') {
+      const id = event.code || event.key;
+      if (event.type === 'keydown' && !event.repeat) owners.set(id, control ?? null);
+      const owner = owners.get(id);
+      if (event.type === 'keyup') owners.delete(id);
+      if (owner && attached()) {
+        // The browser activates the original focused control. A focus change cancels activation.
+        if (owner !== control) event.preventDefault();
+        event.stopImmediatePropagation();
+        return;
+      }
+    }
+    if (attached() && event.key === 'Tab') {
+      event.stopImmediatePropagation();
+      return;
+    }
+    if (!replaying() || event.key === 'Escape' || event.key === 'Tab' || event.metaKey) return;
+    event.stopImmediatePropagation();
+    if (!control && SCROLL_KEYS.has(event.key)) event.preventDefault();
   };
-  target.addEventListener('keydown', hold, true);
-  target.addEventListener('keyup', hold, true);
+  const forget = () => owners.clear();
+  target.addEventListener('keydown', route);
+  target.addEventListener('keyup', route);
+  target.addEventListener('blur', forget);
   return () => {
-    target.removeEventListener('keydown', hold, true);
-    target.removeEventListener('keyup', hold, true);
+    target.removeEventListener('keydown', route);
+    target.removeEventListener('keyup', route);
+    target.removeEventListener('blur', forget);
   };
 }
