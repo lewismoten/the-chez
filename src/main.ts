@@ -36,6 +36,12 @@ let machine: Machine | undefined;
 // The recording of the demo now running; live input waits while it plays the levels.
 let demoRecording: { readonly playing: boolean; readonly halted: boolean } | undefined;
 const replaying = () => !!demoRecording?.playing && !demoRecording.halted;
+// The engine prevents Tab's default action. Keep both directions of native focus navigation on the page.
+const keepTabOnPage = (event: KeyboardEvent) => {
+  if (machine && event.key === 'Tab') event.stopImmediatePropagation();
+};
+window.addEventListener('keydown', keepTabOnPage, true);
+window.addEventListener('keyup', keepTabOnPage, true);
 holdDemoInput(window, replaying);
 let selected: File[] = [];
 let launch = 0;
@@ -304,6 +310,6 @@ for (const [id, scan] of [
   ['bark', 57],
 ] as const) {
   const button = document.querySelector<HTMLButtonElement>(`#${id}`)!;
-  bindGameButton(button, scan, () => (replaying() ? undefined : machine));
+  bindGameButton(button, scan, () => machine, replaying);
 }
 window.addEventListener('pagehide', () => machine?.destroy());

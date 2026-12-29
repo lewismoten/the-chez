@@ -11,7 +11,7 @@ const spy = `${anchor}
   const effect = current.audio.playVoc.bind(current.audio);
   current.audio.playVoc = (bytes) => { window.__effects++; return effect(bytes); };`;
 
-await withPage({ port: 4178, patches: [[anchor, spy]] }, async ({ page, errors, url }) => {
+await withPage({ port: 6112, patches: [[anchor, spy]] }, async ({ page, errors, url }) => {
   const file = async (name) => Array.from(new Uint8Array(await (await page.request.get(`${url}game/${name}`)).body()));
   await page.goto(url);
   const button = page.locator('#music-toggle');

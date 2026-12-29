@@ -22,15 +22,15 @@ npm run check:launch
 npm run check:watch
 ```
 
-`check:loading`, `check:buttons`, and `check:launch` run regressions for download recovery, folder limits, button inputs, launch cleanup and overlay focus without a browser server. `check` typechecks the application. `build` typechecks and builds it with Vite. The browser checks require locally installed Google Chrome; Playwright uses its `chrome` channel.
+`check:loading` and `check:launch` run regressions for download recovery, folder limits, launch cleanup and overlay focus without a browser server. `check:buttons` checks held inputs and uses a browser on port 6114 to verify Tab and Shift+Tab focus navigation during Play and Watch Teddy. `check` typechecks the application. `build` typechecks and builds it with Vite. The browser checks use Playwright's bundled Chromium.
 
-- `check:release` builds into a temporary directory and previews it on port 4176. Public page controls play the complete shipped demonstration, check the mobile finale, and start a new game. It checks for missing assets and browser errors, removes the scratch build, and stops its server.
-- `check:guidance` uses port 4177. It checks each level's guidance text, the road atlas (one entry per level) and the tip on a phone after continuing at the hill.
-- `check:browser` uses port 4175. It plays the hill with the real keyboard in the browser engine: the 20 mph climb, the crest scene change, the 30 mph descent and the ending, reading the engine's world every frame.
-- `check:axe` uses ports 5431 to 5434. axe-core at 1440 and 390, light and dark, and no sideways scroll at 390.
-- `check:archives` uses a scratch production server on port 4180. It checks the ZIP download, single-file bundled loading with loose game requests blocked, ZIP/SFX imports, keyboard access, and accessibility at 1440/390 in light/dark settings.
-- `check:watch` uses port 4179. It starts Watch Teddy with the engine clock at 10×, holds Right on the keyboard from replay tick 12 to 121 and taps the on-screen Right button, then checks that the demo still reaches the finale and that the closing screens still take a key.
-- `check:music` uses port 4178. It checks muted intros, level songs, current-track resume, the saved setting, and audible barks while music is off.
+- `check:release` builds into a temporary directory and previews it on port 6120. Public page controls play the complete shipped demonstration, check the mobile finale, and start a new game. It checks for missing assets and browser errors, removes the scratch build, and stops its server.
+- `check:guidance` uses port 6111. It checks each level's guidance text, the road atlas (one entry per level) and the tip on a phone after continuing at the hill.
+- `check:browser` uses port 6110. It plays the hill with the real keyboard in the browser engine: the 20 mph climb, the crest scene change, the 30 mph descent and the ending, reading the engine's world every frame.
+- `check:axe` uses ports 6115 to 6118. axe-core at 1440 and 390, light and dark, and no sideways scroll at 390.
+- `check:archives` uses a scratch production server on port 6119. It checks the ZIP download, single-file bundled loading with loose game requests blocked, ZIP/SFX imports, keyboard access, and accessibility at 1440/390 in light/dark settings.
+- `check:watch` uses port 6113. It starts Watch Teddy with the engine clock at 10×, holds the on-screen Hop button before playback and releases it at tick 2, holds Right on the keyboard from replay tick 12 to 121 and taps the on-screen Right button, then checks that the demo still reaches the finale and that the closing screens still take a key.
+- `check:music` uses port 6112. It checks muted intros, level songs, current-track resume, the saved setting, and audible barks while music is off.
 
 The checks use their own servers and leave the maintainer’s port 5173 server alone.
 
@@ -50,7 +50,7 @@ npm run check:browser
 
 `check:game` validates the fixture with the headless reference simulation from the tools package. It checks the scene graph, the garage door and its pickups, the three car speeds (20, 25 and 30 mph) with their speedometers, the stripe palette swaps, the timed turtle crossing, text and animation limits, and the shipped recording, which must win without losing a try and use only arrows, Space and Enter, one key at a time. `check:speed` runs just the speed measurements.
 
-`check:browser` imports local fixture helpers and the installed development toolkit. It starts a temporary Vite server on port 4175, checks portrait and landscape layout and accessibility in light and dark settings, and plays all nine chapters through the installed npm engine. It stops its server afterwards.
+`check:browser` imports local fixture helpers and the installed development toolkit. It starts a temporary Vite server on port 6110, checks portrait and landscape layout and accessibility in light and dark settings, and plays all nine chapters through the installed npm engine. It stops its server afterwards.
 
 **Phase 1 status:** `check:browser`, `check:guidance` and `check:release` still describe the old nine-chapter game's route and need rewriting for the new levels (phase 2). `check:game`, `check:speed`, `npm run check` and `npm run build` are current.
 

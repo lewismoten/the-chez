@@ -2,17 +2,23 @@
 import type { Machine } from '@lewismoten/gamemaker-sandbox-engine';
 type GameInput = Pick<Machine, 'keyboard'>;
 
-export function bindGameButton(button: HTMLButtonElement, scan: number, getMachine: () => GameInput | undefined) {
+export function bindGameButton(
+  button: HTMLButtonElement,
+  scan: number,
+  getMachine: () => GameInput | undefined,
+  replaying: () => boolean = () => false,
+) {
   let held: GameInput | undefined;
   const press = () => {
     button.setAttribute('data-pressed', 'true');
-    if (held) return;
+    if (held || replaying()) return;
     held = getMachine();
     held?.keyboard.inject(scan, true);
   };
   const release = () => {
     button.setAttribute('data-pressed', 'false');
-    held?.keyboard.inject(scan, false);
+    // A press during the title may still be held when the recording starts.
+    if (!replaying()) held?.keyboard.inject(scan, false);
     held = undefined;
   };
   button.addEventListener('pointerdown', (event) => {

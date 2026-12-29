@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import { bindGameButton } from '../src/game-button.ts';
 import { holdDemoInput } from '../src/demo-input.ts';
+import { withPage } from './page-check.mjs';
 class Button extends EventTarget {
   attributes = new Map();
   setAttribute(key, value) { this.attributes.set(key, value); }
@@ -53,7 +54,7 @@ try {
     assert.deepEqual(events.splice(0), [[scan, true], [scan, false]]);
   }
   // Watch Teddy: while the recording plays the levels, live keys must not reach the engine (a single
-  // Right tap stranded the demo in the first level), but Escape and Tab still do.
+  // Right tap stranded the demo in the first level). Escape still reaches the engine.
   const page = new EventTarget();
   let replaying = true;
   const unhold = holdDemoInput(page, () => replaying);
@@ -71,11 +72,11 @@ try {
   key('keyup', 'ArrowRight');
   assert.equal(key('keydown', ' ', control).defaultPrevented, false, 'Space still activates a focused page button');
   key('keydown', 'Escape');
-  key('keydown', 'Tab');
-  assert.deepEqual(engine.splice(0), ['keydown Escape', 'keydown Tab'], 'only Escape and Tab reach the engine during the demo');
+  assert.deepEqual(engine.splice(0), ['keydown Escape'], 'Escape still reaches the engine during the demo');
+  // Tab's real focus movement is checked below with the browser and the attached engine.
   const tour = { keyboard: { inject: (...args) => engine.push(args) } };
   const live = new Button();
-  bindGameButton(live, 77, () => (replaying ? undefined : tour));
+  bindGameButton(live, 77, () => tour, () => replaying);
   send(live, 'pointerdown', { pointerId: 1 });
   send(live, 'pointerup');
   send(live, 'click', { detail: 0 });
@@ -85,6 +86,50 @@ try {
   send(live, 'pointerdown', { pointerId: 1 });
   send(live, 'pointerup');
   assert.deepEqual(engine.splice(0), ['keydown ArrowRight', [77, true], [77, false]], 'live input returns once the recording is done');
+  for (const end of ['pointerup', 'pointercancel', 'lostpointercapture', 'blur', 'keyup', 'window blur']) {
+    replaying = false;
+    send(live, 'keydown', { key: ' ' });
+    replaying = true;
+    if (end === 'window blur') send(window, 'blur');
+    else send(live, end, { key: ' ' });
+    assert.equal(live.attributes.get('data-pressed'), 'false', `${end} clears the held button`);
+    assert.deepEqual(engine.splice(0), [[77, true]], `${end} must not inject a release into the replay`);
+    replaying = false;
+    send(live, 'click', { detail: 0 });
+    assert.deepEqual(engine.splice(0), [[77, true], [77, false]], `${end} leaves the button ready after playback`);
+  }
   unhold();
-  console.log('All five game buttons: Enter/Space, repeats, pointer focus, Machine replacement, cancellation, blur and assistive clicks passed; live input held back during the demo.');
+  console.log('All five game buttons: Enter/Space, repeats, pointer focus, Machine replacement, cancellation, blur and assistive clicks passed; presses and held-button releases stay out of the replay.');
 } finally { delete globalThis.window; }
+
+const machine = 'const current = new Machine(canvas, files);';
+const session = 'musicLink.session(session);';
+await withPage({ port: 6114, patches: [
+  [machine, `${machine}\n  const started = performance.now();\n  current.now = () => started + (performance.now() - started) * 10;`],
+  [session, `${session}\n        window.__rec = session.rec;`],
+] }, async ({ page, errors, url }) => {
+  for (const mode of ['Play', 'Watch Teddy']) {
+    await page.goto(url);
+    await page.locator(mode === 'Play' ? '#start' : '#watch-demo').click();
+    await page.waitForFunction((mode) => mode === 'Play'
+      ? document.querySelector('#status').textContent === 'Playing · 3 tries'
+      : window.__rec?.playing && !window.__rec.halted && window.__rec.tick >= 12, mode);
+    const canvas = page.locator('#engine-canvas');
+    await canvas.focus();
+    await page.keyboard.press('Tab');
+    assert.equal(await canvas.evaluate(el => el === document.activeElement), false, `${mode}: Tab moves focus off the canvas`);
+    assert.equal(await page.locator('#left').evaluate(el => el === document.activeElement), true, `${mode}: Tab reaches the page controls`);
+    for (const id of ['right', 'hop', 'down', 'bark', 'restart', 'music-toggle']) {
+      await page.keyboard.press('Tab');
+      assert.equal(await page.locator(`#${id}`).evaluate(el => el === document.activeElement), true, `${mode}: Tab reaches ${id}`);
+    }
+    await canvas.focus();
+    await page.keyboard.press('Shift+Tab');
+    assert.equal(await canvas.evaluate(el => el === document.activeElement), false, `${mode}: Shift+Tab moves focus off the canvas`);
+    assert.equal(await page.evaluate(() => document.activeElement.matches('a[href], button, input, summary')), true, `${mode}: Shift+Tab reaches a page control`);
+    await page.keyboard.press('Tab');
+    assert.equal(await canvas.evaluate(el => el === document.activeElement), true, `${mode}: Tab returns to the canvas`);
+  }
+  assert.deepEqual(errors, []);
+});
+console.log('Play and Watch Teddy: Tab reaches all game buttons, Shift+Tab leaves the canvas, and Tab returns to it.');

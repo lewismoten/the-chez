@@ -23,7 +23,7 @@ try {
     root,
     logLevel: "error",
     build: { outDir: directory },
-    preview: { host: "127.0.0.1", port: 4176, strictPort: true },
+    preview: { host: "127.0.0.1", port: 6120, strictPort: true },
   });
   browser = await chromium.launch({ headless: true });
   const page = await browser.newPage({ viewport: { width: 390, height: 800 } });
@@ -39,12 +39,12 @@ try {
   page.on("pageerror", (error) => errors.push(error.message));
   page.on("response", (response) => {
     if (
-      response.url().startsWith("http://127.0.0.1:4176/") &&
+      response.url().startsWith("http://127.0.0.1:6120/") &&
       response.status() >= 400
     )
       missing.push(response.url());
   });
-  await page.goto("http://127.0.0.1:4176/");
+  await page.goto("http://127.0.0.1:6120/");
   await page.locator("#watch-demo").click();
   await page.waitForFunction(
     () =>
