@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { transform } from 'esbuild';
+import { createZip, readZip } from '@lewismoten/gamemaker-sandbox-archives/zip';
 import { CHAPTERS } from '../src/chapters.ts';
 const source = (await readFile(new URL('../src/game-files.ts', import.meta.url), 'utf8'))
   .replace('import.meta.env.BASE_URL', JSON.stringify('/'))
@@ -12,7 +13,8 @@ const bytes = await readFile(new URL('../public/hypothesis.zip', import.meta.url
 const originalFetch = globalThis.fetch;
 let requests = 0;
 let response;
-globalThis.fetch = async () => { requests++; return response(); };
+let lastCache;
+globalThis.fetch = async (_url, options) => { requests++; lastCache = options.cache; return response(); };
 try {
   for (const fail of [
     () => { throw new TypeError('Failed to fetch'); },
@@ -31,6 +33,18 @@ try {
   assert.ok(second.mainGame());
   assert.notEqual(first, second, 'runs get independent game files');
   assert.equal(requests, 5, 'successful bytes are cached');
+  const { bundledFiles: cachedBadRecording } = await import(`data:text/javascript;base64,${Buffer.from(code).toString('base64')}#recording`);
+  const entries = await readZip(bytes);
+  const bad = await createZip(entries.map(entry => entry.name === 'tour.rec' ? { ...entry, data: new Uint8Array() } : entry));
+  response = () => new Response(bad);
+  assert.ok((await cachedBadRecording()).mainGame(), 'Play can load a game with a bad optional recording');
+  assert.equal(requests, 6);
+  await assert.rejects(cachedBadRecording(true), /demonstration is missing or damaged/);
+  assert.equal(requests, 6, 'Watch validates even previously cached bytes');
+  response = () => new Response(bytes);
+  assert.ok((await cachedBadRecording(true)).get('tour.rec').length > 0);
+  assert.equal(requests, 7, 'a bad cached recording is discarded before retry');
+  assert.equal(lastCache, 'reload', 'recording recovery bypasses the browser cache');
   let reads = 0;
   const file = (size) => ({ name: 'test.gam', size, arrayBuffer() { reads++; throw new Error('read'); } });
   for (const files of [[file(MAX_FOLDER_BYTES + 1)], [file(MAX_FOLDER_BYTES), file(1)], Array(MAX_FOLDER_FILES + 1).fill(file(0))])
@@ -38,7 +52,7 @@ try {
   assert.equal(reads, 0, 'oversized folders are rejected before reading');
   await assert.rejects(selectedFiles([file(MAX_FOLDER_BYTES)]), /read/);
   assert.ok(reads > 0, 'the exact byte limit is accepted');
-  console.log('Loading: offline/HTTP/HTML/truncated ZIP recovery, successful caching, independent files, and folder budgets passed.');
+  console.log('Loading: offline/HTTP/HTML/truncated ZIP and cached recording recovery, uncached retry, independent files, and folder budgets passed.');
 } finally {
   globalThis.fetch = originalFetch;
 }

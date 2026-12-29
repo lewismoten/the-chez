@@ -6,8 +6,9 @@ let failedBefore = false;
 const FETCH_TIMEOUT_MS = 30_000;
 
 class BadDownload extends Error {}
+class BadRecording extends Error {}
 
-export async function bundledFiles(): Promise<GameFiles> {
+export async function bundledFiles(demo = false): Promise<GameFiles> {
   // Only cache bytes after unpacking succeeds and a main game file is found.
   const pending = archive ??= (async () => {
     // A timeout keeps a stalled connection from leaving the page loading forever;
@@ -29,14 +30,21 @@ export async function bundledFiles(): Promise<GameFiles> {
   })();
   try {
     // Unpack afresh: each Machine must receive its own mutable game data.
-    return new GameFiles((await unpackGame(await pending, { name: 'hypothesis.zip' })).entries);
+    const files = new GameFiles((await unpackGame(await pending, { name: 'hypothesis.zip' })).entries);
+    const recording = files.get('tour.rec');
+    // Each input is a two-byte tick delta and a one-byte scan code. The engine
+    // accepts empty recordings and ignores trailing bytes, so validate before playback.
+    if (demo && (!recording?.length || recording.length % 3 !== 0)) throw new BadRecording();
+    return files;
   } catch (error) {
     if (archive === pending) archive = undefined;
     failedBefore = true;
     throw new Error(
-      error instanceof BadDownload
-        ? 'The game download was incomplete or not a game ZIP. Check your connection and try again.'
-        : 'Could not load The Stripe Hypothesis. Check your connection and try again.',
+      error instanceof BadRecording
+        ? 'Teddy’s demonstration is missing or damaged. Choose Watch Teddy to download it again.'
+        : error instanceof BadDownload
+          ? 'The game download was incomplete or not a game ZIP. Check your connection and try again.'
+          : 'Could not load The Stripe Hypothesis. Check your connection and try again.',
     );
   }
 }
