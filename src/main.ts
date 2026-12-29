@@ -7,7 +7,7 @@ import { CHAPTERS } from './chapters';
 import { fillRoadAtlas, roadMessage } from './road-guide';
 import { createMusicControl } from './music-control';
 import { forgetCheckpoint, loadCheckpoint, rememberCheckpoint } from './checkpoint';
-import { holdDemoInput } from './demo-input';
+import { routeGameKeys } from './demo-input';
 
 const canvas = document.querySelector<HTMLCanvasElement>('#engine-canvas')!;
 const overlay = document.querySelector<HTMLElement>('#game-overlay')!;
@@ -36,13 +36,7 @@ let machine: Machine | undefined;
 // The recording of the demo now running; live input waits while it plays the levels.
 let demoRecording: { readonly playing: boolean; readonly halted: boolean } | undefined;
 const replaying = () => !!demoRecording?.playing && !demoRecording.halted;
-// The engine prevents Tab's default action. Keep both directions of native focus navigation on the page.
-const keepTabOnPage = (event: KeyboardEvent) => {
-  if (machine && event.key === 'Tab') event.stopImmediatePropagation();
-};
-window.addEventListener('keydown', keepTabOnPage, true);
-window.addEventListener('keyup', keepTabOnPage, true);
-holdDemoInput(window, replaying);
+routeGameKeys(window, () => !!machine, replaying);
 let selected: File[] = [];
 let launch = 0;
 let retryScene = loadCheckpoint();
@@ -110,7 +104,6 @@ async function run(files: GameFiles, skipMenu: boolean, demo = false, resume?: n
       playback,
       onSession: (session) => {
         musicLink.session(session);
-        if (demo && machine === current) demoRecording = session.rec;
         if (skipMenu && resume !== undefined) {
           const title = session.game.scenes[0];
           title.links[0] = {
@@ -124,6 +117,14 @@ async function run(files: GameFiles, skipMenu: boolean, demo = false, resume?: n
           title.files[0] = title.files[1] = '';
         }
         session.onScene = (scene) => {
+          if (demo && machine === current && !demoRecording && session.rec.playing) {
+            // The first scene starts after the title, before the first recorded input.
+            // Forget title holds silently. releaseAll() would queue them as live keyups.
+            current.keyboard.down.clear();
+            current.keyboard.chords.reset();
+            current.keyboard.clear();
+            demoRecording = session.rec;
+          }
           if (scene >= 2) musicLink.track(files.get(session.game.scenes[scene]?.files[8]));
           if (skipMenu && scene >= 2 && scene < chapterLabels.length + 2 && machine === current) {
             chapterIndex = scene - 2;
@@ -188,33 +189,31 @@ async function run(files: GameFiles, skipMenu: boolean, demo = false, resume?: n
         status.textContent = skipMenu && how === 'won' ? 'Results are in!' : how === 'lost' ? 'Try again' : 'Game finished';
       },
     });
-    if (machine === current && demo) {
-      status.textContent = 'Demo finished';
-      sayRoad('Teddy showed the route. Your turn to walk, drive, and wait for the turtle.');
-    }
-    if (machine === current && !skipMenu) sayRoad('Selected game finished. Restart returns to Teddy’s adventure.');
-    if (machine === current && !demo && !finished && outcome === undefined) status.textContent = 'Game finished';
-    if (machine === current && skipMenu) {
-      overlayTitle.textContent = demo
-        ? 'Your turn, Teddy!'
-        : finished
-          ? 'Inconclusive!'
-          : outcome === 'lost'
-            ? 'Teddy tries again!'
-            : 'Ready for another trial?';
-      overlayText.textContent = demo
+    if (machine !== current) return;
+    if (demo) {
+      status.textContent = finished ? 'Demo finished' : 'Demo interrupted';
+      overlayTitle.textContent = finished ? 'Your turn, Teddy!' : 'Demo interrupted';
+      overlayText.textContent = finished
         ? 'Teddy showed the way. Fetch, drive, and wait for the turtle.'
-        : finished
-          ? 'Top speed: 25 mph. Inconclusive. Doc Leo says the next trial will prove it.'
-          : outcome === 'lost'
-            ? `${chapterLabels[lastScene - 2]} is ready for another go. Three fresh tries!`
-            : 'The clipboard can wait. Teddy and the crew are ready whenever you are.';
-      const canContinue = retryScene !== undefined;
-      if (demo && retryScene !== undefined)
-        overlayText.textContent = `${chapterLabels[retryScene - 2]} is saved for you. Continue there with three fresh tries.`;
-      startButton.textContent = outcome === 'lost' ? 'Try this road again' : canContinue ? 'Continue with Teddy' : 'Play as Teddy';
-      showOverlay();
+        : 'The demo stopped before the finale. Watch again or play as Teddy.';
+      sayRoad(finished ? 'Teddy showed the route. Your turn to walk, drive, and wait for the turtle.' : 'Watch again or take the controls yourself.');
+      if (retryScene !== undefined)
+        overlayText.textContent += ` ${chapterLabels[retryScene - 2]} is saved for you. Continue there with three fresh tries.`;
+    } else {
+      if (!finished && outcome === undefined) status.textContent = 'Game finished';
+      if (!skipMenu) {
+        sayRoad('Selected game finished. Restart returns to Teddy’s adventure.');
+        return;
+      }
+      overlayTitle.textContent = finished ? 'Inconclusive!' : outcome === 'lost' ? 'Teddy tries again!' : 'Ready for another trial?';
+      overlayText.textContent = finished
+        ? 'Top speed: 25 mph. Inconclusive. Doc Leo says the next trial will prove it.'
+        : outcome === 'lost'
+          ? `${chapterLabels[lastScene - 2]} is ready for another go. Three fresh tries!`
+          : 'The clipboard can wait. Teddy and the crew are ready whenever you are.';
     }
+    startButton.textContent = outcome === 'lost' ? 'Try this road again' : retryScene !== undefined ? 'Continue with Teddy' : 'Play as Teddy';
+    showOverlay();
   } finally {
     musicLink.release();
     current.destroy();

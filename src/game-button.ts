@@ -8,42 +8,62 @@ export function bindGameButton(
   getMachine: () => GameInput | undefined,
   replaying: () => boolean = () => false,
 ) {
+  const pointers = new Set<number>();
+  const keys = new Set<string>();
   let held: GameInput | undefined;
-  const press = () => {
-    button.setAttribute('data-pressed', 'true');
-    if (held || replaying()) return;
-    held = getMachine();
-    held?.keyboard.inject(scan, true);
-  };
-  const release = () => {
-    button.setAttribute('data-pressed', 'false');
-    // A press during the title may still be held when the recording starts.
-    if (!replaying()) held?.keyboard.inject(scan, false);
-    held = undefined;
+  let pressed = false;
+  const update = () => {
+    const active = pointers.size > 0 || keys.size > 0;
+    if (active === pressed) return;
+    pressed = active;
+    button.setAttribute('data-pressed', String(active));
+    if (active) {
+      held = replaying() ? undefined : getMachine();
+      held?.keyboard.inject(scan, true);
+    } else {
+      if (!replaying()) held?.keyboard.inject(scan, false);
+      held = undefined;
+    }
   };
   button.addEventListener('pointerdown', (event) => {
     event.preventDefault();
     button.focus({ preventScroll: true });
     button.setPointerCapture(event.pointerId);
-    press();
+    pointers.add(event.pointerId);
+    update();
   });
-  for (const type of ['pointerup', 'pointercancel', 'lostpointercapture', 'blur'])
-    button.addEventListener(type, release);
+  const releasePointer = (event: PointerEvent) => {
+    pointers.delete(event.pointerId);
+    update();
+  };
+  button.addEventListener('pointerup', releasePointer);
+  button.addEventListener('pointercancel', releasePointer);
+  button.addEventListener('lostpointercapture', releasePointer);
   button.addEventListener('keydown', (event) => {
     if (event.key !== 'Enter' && event.key !== ' ') return;
     event.preventDefault();
-    event.stopPropagation();
-    if (!event.repeat) press();
+    if (!event.repeat) keys.add(event.code || event.key);
+    update();
   });
   button.addEventListener('keyup', (event) => {
-    if (event.key !== 'Enter' && event.key !== ' ') return;
+    if (!keys.delete(event.code || event.key)) return;
     event.preventDefault();
-    event.stopPropagation();
-    release();
+    update();
+  });
+  button.addEventListener('blur', () => {
+    keys.clear();
+    update();
   });
   // Assistive technology can activate a button with a click alone.
   button.addEventListener('click', (event) => {
-    if (event.detail === 0) { press(); release(); }
+    if (event.detail !== 0 || pressed || replaying()) return;
+    const machine = getMachine();
+    machine?.keyboard.inject(scan, true);
+    machine?.keyboard.inject(scan, false);
   });
-  window.addEventListener('blur', release);
+  window.addEventListener('blur', () => {
+    keys.clear();
+    pointers.clear();
+    update();
+  });
 }
