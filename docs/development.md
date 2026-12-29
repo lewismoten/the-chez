@@ -22,14 +22,14 @@ npm run check:launch
 npm run check:watch
 ```
 
-`check:loading` and `check:launch` run regressions for download recovery, folder limits, launch cleanup and overlay focus without a browser server. `check:buttons` checks held inputs and uses a browser on port 6114 to check Tab navigation in Play and Watch Teddy, keyboard activation, and simultaneous touches in Play. `check` typechecks the application. `build` typechecks and builds it with Vite. The browser checks use Playwright's bundled Chromium.
+`check:loading` and `check:launch` run regressions for download recovery, folder limits, launch cleanup and overlay focus without a browser server. `check:buttons` checks held inputs and uses a browser on port 6114 to check Tab navigation in Play and Watch Teddy, keyboard activation, and simultaneous touches in Play. `check` typechecks the application. `build` typechecks and builds it with Vite. The browser checks use Playwright's bundled Chromium. Checks using the shared `scripts/page-check.mjs` helper, including `check:watch` and `check:buttons`, require the Chromium browser and headless shell matching the installed `playwright-core` version. After `npm ci`, install them with `npx playwright-core install chromium`.
 
 - `check:release` builds into a temporary directory and previews it on port 6120. Public page controls play the complete shipped demonstration, check the mobile finale, and start a new game. It checks for missing assets and browser errors, removes the scratch build, and stops its server.
 - `check:guidance` uses port 6111. It checks each level's guidance text, the road atlas (one entry per level) and the tip on a phone after continuing at the hill.
 - `check:browser` uses port 6110. It plays the hill with the real keyboard in the browser engine: the 20 mph climb, the crest scene change, the 30 mph descent and the start of the next chapter, reading the engine's world every frame.
 - `check:axe` uses ports 6115 to 6118. axe-core at 1440 and 390, light and dark, and no sideways scroll at 390.
 - `check:archives` uses a scratch production server on port 6119. It checks the ZIP download, single-file bundled loading with loose game requests blocked, ZIP/SFX imports, keyboard access, and accessibility at 1440/390 in light/dark settings.
-- `check:watch` uses port 6113. With the engine clock at 10×, it checks title-button releases during replay and an early Escape. The full tour releases Hop at tick 2, blurs the window, and applies live Right inputs before checking the finale and closing screens.
+- `check:watch` uses port 6113. It rejects empty, incomplete, and missing recordings in otherwise valid ZIPs and retries Watch with corrected download bytes. With the engine clock at 10×, it checks title-button releases during replay and an early Escape. The full tour releases Hop at tick 2, blurs the window, and applies live Right inputs, requiring zero button injections during replay. It checks the finale and requires Enter to dismiss the first results card before its timeout, then finishes the closing screens.
 - `check:music` uses port 6112. It checks muted intros, level songs, current-track resume, the saved setting, and audible barks while music is off.
 
 The checks use their own servers and leave the maintainer’s port 5173 server alone.

@@ -231,7 +231,7 @@ async function startBundled(demo = false) {
   status.textContent = 'Loading game…';
   engineStatus.textContent = '';
   try {
-    await run(await bundledFiles(), true, demo, demo ? undefined : retryScene);
+    await run(await bundledFiles(demo), true, demo, demo ? undefined : retryScene);
   } catch (error) {
     if (error instanceof Error && error.message === 'Game aborted') return;
     status.textContent = 'Could not start';

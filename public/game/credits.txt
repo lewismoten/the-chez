@@ -4,13 +4,12 @@ Gwinn, Doc Leo, THE CHEZ.
 Engine, source art, car:
 Game-Maker Sandbox Edition
 by Lewis Moten (MIT)
-
 Dog barks: Lewis Moten
-Design note:
+Design, Watch guard/checks:
 Claude Opus 5.5
 Code, art, text, levels:
 Claude Sonnet 5.5
-Music themes (OPL2):
+OPL2 music, Watch fixes/tests:
 OpenAI Codex (GPT-6/6.1)
-Watch input, Tab and checks:
+Watch releases, Tab, checks:
 Codex gpt-6.1-sol
